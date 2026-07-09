@@ -8,6 +8,10 @@ import testRoutes from "./routes/test.routes";
 import authRoutes from "./routes/auth.routes";
 import repositoryRoutes from "./routes/repository.routes";
 import chatRoutes from "./routes/chat.routes";
+import analyticsRoutes from "./routes/analytics.routes";
+import reviewHistoryRoutes from "./routes/reviewHistory.routes";
+import reportRoutes from "./routes/report.routes";
+import notificationRoutes from "./routes/notification.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import { notFound } from "./middlewares/notFound.middleware";
 
@@ -24,6 +28,10 @@ app.use("/api/test", testRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/repositories", repositoryRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/reviews", reviewHistoryRoutes);
+app.use("/api/reports", reportRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
