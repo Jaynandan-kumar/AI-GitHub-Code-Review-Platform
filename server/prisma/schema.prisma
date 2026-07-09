@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  githubId     String?      @unique
+  name         String
+  email        String       @unique
+  avatar       String?
+
+  repositories Repository[]
+  chats        Chat[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Repository {
+  id           String   @id @default(cuid())
+  githubRepoId Int?
+  name         String
+  fullName     String
+  description  String?
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id])
+
+  pullRequests PullRequest[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PullRequest {
+  id           String     @id @default(cuid())
+  number       Int
+  title        String
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id])
+
+  reviews      Review[]
+
+  createdAt    DateTime   @default(now())
+}
+
+model Review {
+  id               String      @id @default(cuid())
+  score            Int
+  summary          String
+  repositoryHealth String?
+  pullRequestId    String
+  pullRequest      PullRequest @relation(fields: [pullRequestId], references: [id])
+
+  createdAt        DateTime    @default(now())
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  title     String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  messages  Message[]
+
+  createdAt DateTime  @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  role      String
+  content   String   @db.Text
+  chatId    String
+  chat      Chat     @relation(fields: [chatId], references: [id])
+
+  createdAt DateTime @default(now())
+}
