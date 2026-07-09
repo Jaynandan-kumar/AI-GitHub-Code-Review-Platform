@@ -8,77 +8,130 @@ datasource db {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  githubId     String?      @unique
+  id           String            @id @default(cuid())
+  githubId     String?           @unique
   name         String
-  email        String       @unique
+  email        String            @unique
   avatar       String?
   githubToken  String?
 
-  repositories Repository[]
-  chats        Chat[]
+  repositories      Repository[]
+  chats             Chat[]
+  jobs              Job[]
+  ownedWorkspaces   Workspace[]       @relation("WorkspaceOwner")
+  workspaceMembers  WorkspaceMember[]
+  comments          Comment[]
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 }
 
 model Repository {
-  id           String   @id @default(cuid())
+  id           String            @id @default(cuid())
   githubRepoId Int?
   name         String
   fullName     String
   description  String?
   ownerId      String
-  owner        User     @relation(fields: [ownerId], references: [id])
+  owner        User              @relation(fields: [ownerId], references: [id])
 
   pullRequests PullRequest[]
   chats        Chat[]
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  workspaceId  String?
+  workspace    Workspace?        @relation(fields: [workspaceId], references: [id])
+
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 }
 
 model PullRequest {
-  id           String     @id @default(cuid())
+  id           String            @id @default(cuid())
   number       Int
   title        String
   repositoryId String
-  repository   Repository @relation(fields: [repositoryId], references: [id])
+  repository   Repository        @relation(fields: [repositoryId], references: [id])
 
   reviews      Review[]
+  comments     Comment[]
 
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime          @default(now())
 }
 
 model Review {
-  id               String      @id @default(cuid())
+  id               String        @id @default(cuid())
   score            Int
   summary          String
   repositoryHealth String?
   pullRequestId    String
-  pullRequest      PullRequest @relation(fields: [pullRequestId], references: [id])
+  pullRequest      PullRequest   @relation(fields: [pullRequestId], references: [id])
 
-  createdAt        DateTime    @default(now())
+  createdAt        DateTime      @default(now())
 }
 
 model Chat {
-  id           String    @id @default(cuid())
+  id           String            @id @default(cuid())
   title        String
   userId       String
-  user         User      @relation(fields: [userId], references: [id])
+  user         User              @relation(fields: [userId], references: [id])
   repositoryId String
-  repository   Repository @relation(fields: [repositoryId], references: [id])
+  repository   Repository        @relation(fields: [repositoryId], references: [id])
   messages     Message[]
 
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime          @default(now())
 }
 
 model Message {
-  id        String   @id @default(cuid())
+  id        String               @id @default(cuid())
   role      String
-  content   String   @db.Text
+  content   String               @db.Text
   chatId    String
-  chat      Chat     @relation(fields: [chatId], references: [id])
+  chat      Chat                 @relation(fields: [chatId], references: [id])
 
-  createdAt DateTime @default(now())
+  createdAt DateTime             @default(now())
+}
+
+model Job {
+  id        String               @id @default(cuid())
+  type      String               // "AI_REVIEW" | "SECURITY_SCAN"
+  status    String               // "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED"
+  progress  Int                  @default(0)
+  result    String?              @db.Text
+  userId    String
+  user      User                 @relation(fields: [userId], references: [id])
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
+
+model Workspace {
+  id           String            @id @default(cuid())
+  name         String
+  ownerId      String
+  owner        User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members      WorkspaceMember[]
+  repositories Repository[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+model WorkspaceMember {
+  id          String             @id @default(cuid())
+  workspaceId String
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id])
+  userId      String
+  user        User               @relation(fields: [userId], references: [id])
+  role        String             // "OWNER" | "ADMIN" | "REVIEWER" | "MEMBER"
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model Comment {
+  id            String           @id @default(cuid())
+  content       String           @db.Text
+  pullRequestId String
+  pullRequest   PullRequest      @relation(fields: [pullRequestId], references: [id])
+  userId        String
+  user          User             @relation(fields: [userId], references: [id])
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 }
