@@ -1,0 +1,138 @@
+openapi: 3.0.0
+info:
+  title: CodeScan.ai API Documentation
+  version: 1.0.0
+  description: API specifications for AI Repository Reviews, Security Scans, RAG Chats, Workspaces, and Comments.
+servers:
+  - url: http://localhost:5000/api
+    description: Express Local server
+  - url: http://localhost:8000
+    description: Python FastAPI service
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      responses:
+        '200':
+          description: Service status ok
+  /health/metrics:
+    get:
+      summary: Uptime, CPU, memory, and database status
+      responses:
+        '200':
+          description: Diagnostic metrics fetched
+  /auth/github:
+    get:
+      summary: Redirect to GitHub authorization code flow
+      responses:
+        '302':
+          description: Redirect
+  /repositories:
+    get:
+      summary: Retrieve all imported repositories
+      responses:
+        '200':
+          description: Repos list
+    post:
+      summary: Import repository from GitHub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                githubRepoId:
+                  type: integer
+                name:
+                  type: string
+                fullName:
+                  type: string
+      responses:
+        '201':
+          description: Imported repository
+  /repositories/{id}/review:
+    post:
+      summary: Trigger AI Code Review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                branch:
+                  type: string
+      responses:
+        '200':
+          description: Review finished
+  /chat:
+    post:
+      summary: Create new chat session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repositoryId:
+                  type: string
+                title:
+                  type: string
+      responses:
+        '201':
+          description: Chat session created
+  /chat/index/{id}:
+    post:
+      summary: Index repository codebase vectors in Qdrant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Indexing completed
+  /security/scan:
+    post:
+      summary: Queue background security audit scan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repositoryId:
+                  type: string
+      responses:
+        '202':
+          description: Scan job enqueued
+  /workspaces:
+    get:
+      summary: List all workspaces user belongs to
+      responses:
+        '200':
+          description: Workspaces list
+    post:
+      summary: Create shared workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Workspace created

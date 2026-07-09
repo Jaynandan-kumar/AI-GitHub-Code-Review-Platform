@@ -72,6 +72,28 @@ class ChatResponse(BaseModel):
     answer: str
     sources: List[str]
 
+# --- AI Fix Generator Schemas ---
+
+class FixRequest(BaseModel):
+    code: str
+    issue: str
+    filename: str
+
+class FixResponse(BaseModel):
+    diff: str
+    explanation: str
+
+# --- PR Summary Generator Schemas ---
+
+class PrSummaryRequest(BaseModel):
+    diff: str
+
+class PrSummaryResponse(BaseModel):
+    files_changed: List[str]
+    risks: List[str]
+    improvements: List[str]
+    readiness: str  # "READY_TO_MERGE" | "NEEDS_CHANGES" | "CRITICAL_ISSUES"
+
 # --- Chunking Helper ---
 
 def chunk_text(text: str, chunk_size: int = 1200, overlap: int = 150) -> List[str]:
@@ -107,11 +129,14 @@ def review_code(req: ReviewRequest):
         client = genai.Client(api_key=api_key)
 
         prompt = f"""
-Analyze the following source code files. Perform a thorough review checking for:
-1. Code Quality, Readability, and Best Practices.
-2. Bugs, Null Pointer risks, async/promise mistakes, race conditions, or logic errors.
-3. Security vulnerabilities (SQL Injection, XSS, Hardcoded secrets/API keys, weak crypto).
-4. Performance issues (inefficient loops, N+1 queries, missing caching).
+You are coordinating a collaborative team of expert AI sub-agents to review this codebase:
+
+1. **Security Agent**: Audits for OWASP Top 10 vulnerabilities, exposed secrets, SQL injections, XSS, SSRF, command injection, and insecure dependencies.
+2. **Performance Agent**: Audits time/space complexity, database N+1 querying, redundant loops, and caching opportunities.
+3. **Clean Code Agent**: Audits naming consistency, duplicate logic, style layout, and code modularization.
+4. **Architecture & Testing Agent**: Audits modular encapsulation, interface decoupling, test coverage, and testability.
+
+Compile their reviews, score the code quality (0.0 to 10.0), list strengths and improvements, and log all detected bug issues, security items, and performance improvements.
 
 Here is the source code:
 {req.code}
@@ -123,7 +148,7 @@ Here is the source code:
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=ReviewResponse,
-                system_instruction="You are an expert senior software engineer and security auditor. Provide accurate, helpful, and concise reviews."
+                system_instruction="You are an expert team of software engineers, testing leads, and security auditors. Provide accurate, helpful, and concise reviews."
             )
         )
 
@@ -304,4 +329,82 @@ Assistant:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to generate repository chat answer: {str(e)}"
+        )
+
+@app.post("/fix", response_model=FixResponse)
+def generate_fix(req: FixRequest):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured in the environment."
+        )
+
+    try:
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+Generate a unified Git diff block resolving the following code issue:
+Issue: {req.issue}
+Filename: {req.filename}
+
+Here is the source code:
+{req.code}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=FixResponse,
+                system_instruction="You are an expert senior software engineer. Return only valid JSON adhering to the FixResponse schema containing the git diff (using + and - lines) and a brief technical explanation."
+            )
+        )
+
+        result = json.loads(response.text)
+        return result
+
+    except Exception as e:
+        print("Error during Gemini API generation:", e)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to generate AI code fix: {str(e)}"
+        )
+
+@app.post("/pr-summary", response_model=PrSummaryResponse)
+def summarize_pr(req: PrSummaryRequest):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured in the environment."
+        )
+
+    try:
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+Summarize the following pull request code diff:
+{req.diff}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=PrSummaryResponse,
+                system_instruction="You are an expert tech lead. Read the diff, extract files changed, security/correctness risks, recommended improvements, and determine merge readiness."
+            )
+        )
+
+        result = json.loads(response.text)
+        return result
+
+    except Exception as e:
+        print("Error during Gemini API generation:", e)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to generate PR summary: {str(e)}"
         )
