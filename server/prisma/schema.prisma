@@ -32,6 +32,7 @@ model Repository {
   owner        User     @relation(fields: [ownerId], references: [id])
 
   pullRequests PullRequest[]
+  chats        Chat[]
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -61,13 +62,15 @@ model Review {
 }
 
 model Chat {
-  id        String    @id @default(cuid())
-  title     String
-  userId    String
-  user      User      @relation(fields: [userId], references: [id])
-  messages  Message[]
+  id           String    @id @default(cuid())
+  title        String
+  userId       String
+  user         User      @relation(fields: [userId], references: [id])
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id])
+  messages     Message[]
 
-  createdAt DateTime  @default(now())
+  createdAt    DateTime  @default(now())
 }
 
 model Message {

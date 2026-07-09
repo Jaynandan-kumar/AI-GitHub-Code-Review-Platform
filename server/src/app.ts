@@ -7,6 +7,7 @@ import healthRoutes from "./routes/health.routes";
 import testRoutes from "./routes/test.routes";
 import authRoutes from "./routes/auth.routes";
 import repositoryRoutes from "./routes/repository.routes";
+import chatRoutes from "./routes/chat.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import { notFound } from "./middlewares/notFound.middleware";
 
@@ -22,6 +23,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/test", testRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/repositories", repositoryRoutes);
+app.use("/api/chat", chatRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

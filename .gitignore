@@ -30,3 +30,6 @@ Thumbs.db
 
 # Docker
 *.pid
+
+# Vector DB
+qdrant_db/
