@@ -13,6 +13,7 @@ model User {
   name         String
   email        String       @unique
   avatar       String?
+  githubToken  String?
 
   repositories Repository[]
   chats        Chat[]

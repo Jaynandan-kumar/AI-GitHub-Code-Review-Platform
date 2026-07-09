@@ -95,12 +95,14 @@ export const githubCallback = async (req: Request, res: Response) => {
         name: userData.name || userData.login,
         avatar: userData.avatar_url,
         githubId: String(userData.id),
+        githubToken: accessToken,
       },
       create: {
         email: primaryEmail,
         name: userData.name || userData.login,
         avatar: userData.avatar_url,
         githubId: String(userData.id),
+        githubToken: accessToken,
       },
     });
 
