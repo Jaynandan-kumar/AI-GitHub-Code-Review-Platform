@@ -15,6 +15,7 @@ import notificationRoutes from "./routes/notification.routes";
 import workspaceRoutes from "./routes/workspace.routes";
 import securityRoutes from "./routes/security.routes";
 import jobRoutes from "./routes/job.routes";
+import aiActionRoutes from "./routes/aiAction.routes";
 import { errorHandler } from "./middlewares/error.middleware";
 import { notFound } from "./middlewares/notFound.middleware";
 import { httpLogger } from "./utils/logger";
@@ -39,6 +40,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/workspaces", workspaceRoutes);
 app.use("/api/security", securityRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/actions", aiActionRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

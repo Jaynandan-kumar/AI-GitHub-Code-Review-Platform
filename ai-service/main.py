@@ -94,6 +94,28 @@ class PrSummaryResponse(BaseModel):
     improvements: List[str]
     readiness: str  # "READY_TO_MERGE" | "NEEDS_CHANGES" | "CRITICAL_ISSUES"
 
+# --- AI Test Generator Schemas ---
+
+class GenerateTestsRequest(BaseModel):
+    code: str
+    filename: str
+
+class GenerateTestsResponse(BaseModel):
+    tests: str
+    edge_cases: List[str]
+    mock_data: str
+
+# --- AI Documentation Generator Schemas ---
+
+class GenerateDocsRequest(BaseModel):
+    code: str
+    filename: str
+
+class GenerateDocsResponse(BaseModel):
+    readme: str
+    api_docs: str
+    function_docs: str
+
 # --- Chunking Helper ---
 
 def chunk_text(text: str, chunk_size: int = 1200, overlap: int = 150) -> List[str]:
@@ -407,4 +429,84 @@ Summarize the following pull request code diff:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to generate PR summary: {str(e)}"
+        )
+
+@app.post("/generate-tests", response_model=GenerateTestsResponse)
+def generate_tests(req: GenerateTestsRequest):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured in the environment."
+        )
+
+    try:
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+Generate comprehensive unit tests and mock payloads for the following code file:
+Filename: {req.filename}
+
+Here is the source code:
+{req.code}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=GenerateTestsResponse,
+                system_instruction="You are an expert QA Engineer. Read the code, compose unit tests block, list edge cases, and define sample mock payloads JSON string."
+            )
+        )
+
+        result = json.loads(response.text)
+        return result
+
+    except Exception as e:
+        print("Error during Gemini API generation:", e)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to generate tests: {str(e)}"
+        )
+
+@app.post("/generate-docs", response_model=GenerateDocsResponse)
+def generate_docs(req: GenerateDocsRequest):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured in the environment."
+        )
+
+    try:
+        client = genai.Client(api_key=api_key)
+
+        prompt = f"""
+Generate README summaries, API documentation, and function schemas for the following code file:
+Filename: {req.filename}
+
+Here is the source code:
+{req.code}
+"""
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=GenerateDocsResponse,
+                system_instruction="You are an expert technical writer. Read the code, write a Markdown readme snippet, map API documentation, and explain function scopes."
+            )
+        )
+
+        result = json.loads(response.text)
+        return result
+
+    except Exception as e:
+        print("Error during Gemini API generation:", e)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to generate documentation: {str(e)}"
         )

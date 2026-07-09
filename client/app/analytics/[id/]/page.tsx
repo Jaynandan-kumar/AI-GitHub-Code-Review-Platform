@@ -34,9 +34,17 @@ interface HealthResult {
   reviewId?: string;
 }
 
+interface ReviewRun {
+  id: string;
+  score: number;
+  repositoryHealth?: string;
+  createdAt: string;
+}
+
 export default function AnalyticsDashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params); // Repository ID
   const [health, setHealth] = useState<HealthResult | null>(null);
+  const [history, setHistory] = useState<ReviewRun[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchHealthData = async () => {
@@ -45,6 +53,11 @@ export default function AnalyticsDashboard({ params }: { params: Promise<{ id: s
       const res = await api.get(`/analytics/health?repositoryId=${id}`);
       if (res.data?.success && res.data.data) {
         setHealth(res.data.data);
+      }
+
+      const histRes = await api.get(`/reviews/history?repositoryId=${id}`);
+      if (histRes.data?.success && histRes.data.data) {
+        setHistory(histRes.data.data);
       }
     } catch (e) {
       console.error(e);
@@ -133,10 +146,114 @@ export default function AnalyticsDashboard({ params }: { params: Promise<{ id: s
                   <Activity className="h-6 w-6" />
                 </div>
                 <div>
-                  <span className="text-zinc-550 dark:text-zinc-400 text-xs font-semibold uppercase tracking-wider">Status Run</span>
-                  <h3 className="text-sm font-bold text-green-600 dark:text-green-400 mt-2 uppercase tracking-wider">Active Analysis</h3>
+                  <span className="text-zinc-550 dark:text-zinc-400 text-xs font-semibold uppercase tracking-wider">Total Scans Run</span>
+                  <h3 className="text-3xl font-extrabold mt-1.5 tracking-tight">{history.length}</h3>
                 </div>
               </div>
+            </div>
+
+            {/* Code Quality & Security Trends Dashboard */}
+            <div className="p-6 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white dark:bg-zinc-900/50 shadow-sm flex flex-col gap-4">
+              <div>
+                <h3 className="font-bold text-sm text-zinc-400 uppercase tracking-wider">Code Quality & Security Trends</h3>
+                <p className="text-zinc-500 text-xs mt-0.5">Quality score, security index, and performance ratings plotted across past review iterations</p>
+              </div>
+
+              {history.length <= 1 ? (
+                <div className="py-12 text-center text-zinc-500 text-xs border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl">
+                  Not enough data points yet. Run more reviews to build your quality trends timeline chart.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-6 mt-2">
+                  {/* SVG Line Chart representing Quality over time */}
+                  <div className="h-48 w-full bg-zinc-50 dark:bg-zinc-950/40 rounded-xl p-4 flex flex-col justify-between border border-zinc-150 dark:border-zinc-800/80 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 to-transparent pointer-events-none" />
+                    
+                    {/* SVG Line graph */}
+                    <svg className="w-full h-32 overflow-visible" viewBox="0 0 500 100" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#6366f1" stopOpacity="0.4" />
+                          <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      {/* Area path */}
+                      <path
+                        d={`M 0 100 ${history.map((h, i) => {
+                          const x = (i / (history.length - 1)) * 500;
+                          const scoreVal = h.score || 7;
+                          const y = 100 - (scoreVal * 8);
+                          return `L ${x} ${y}`;
+                        }).join(" ")} L 500 100 Z`}
+                        fill="url(#trendGrad)"
+                      />
+                      {/* Line path */}
+                      <path
+                        d={history.map((h, i) => {
+                          const x = (i / (history.length - 1)) * 500;
+                          const scoreVal = h.score || 7;
+                          const y = 100 - (scoreVal * 8);
+                          return `${i === 0 ? "M" : "L"} ${x} ${y}`;
+                        }).join(" ")}
+                        fill="none"
+                        stroke="#6366f1"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {/* Dots on line */}
+                      {history.map((h, i) => {
+                        const x = (i / (history.length - 1)) * 500;
+                        const scoreVal = h.score || 7;
+                        const y = 100 - (scoreVal * 8);
+                        return (
+                          <circle
+                            key={h.id}
+                            cx={x}
+                            cy={y}
+                            r="4"
+                            className="fill-indigo-600 stroke-white dark:stroke-zinc-900 stroke-2 cursor-pointer hover:r-6 transition-all"
+                          >
+                            <title>{`Run ${i + 1}: ${scoreVal}/10`}</title>
+                          </circle>
+                        );
+                      })}
+                    </svg>
+                    
+                    {/* Y-axis bounds */}
+                    <div className="flex justify-between items-center text-[10px] text-zinc-500 font-sans px-1">
+                      <span>Older Runs</span>
+                      <span>Latest Review</span>
+                    </div>
+                  </div>
+
+                  {/* History table list */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Review Iterations Logs</span>
+                    <div className="border border-zinc-150 dark:border-zinc-800 rounded-xl overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/20">
+                      {history.map((h, i) => (
+                        <div key={h.id} className="p-3.5 flex items-center justify-between gap-4 text-xs">
+                          <div className="flex items-center gap-3">
+                            <span className="h-5 w-5 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-[10px]">
+                              {i + 1}
+                            </span>
+                            <div>
+                              <span className="font-semibold block">Review Run #{i + 1}</span>
+                              <span className="text-zinc-500 text-[10px]">{new Date(h.createdAt).toLocaleString()}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-mono text-zinc-550 dark:text-zinc-400">
+                              {h.repositoryHealth || "READY"}
+                            </span>
+                            <span className="font-extrabold text-indigo-600 dark:text-indigo-400">{h.score.toFixed(1)} / 10.0</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Health Scores Breakdown Card Grid */}
@@ -180,7 +297,7 @@ export default function AnalyticsDashboard({ params }: { params: Promise<{ id: s
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Strengths Card */}
               <div className="p-6 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white dark:bg-zinc-900/50 shadow-sm flex flex-col gap-4">
-                <h3 className="flex items-center gap-2 font-bold text-base text-green-600 dark:text-green-450">
+                <h3 className="flex items-center gap-2 font-bold text-base text-green-600 dark:text-green-455">
                   <CheckCircle2 className="h-5 w-5" />
                   Key Strengths
                 </h3>
@@ -196,7 +313,7 @@ export default function AnalyticsDashboard({ params }: { params: Promise<{ id: s
 
               {/* Improvements Card */}
               <div className="p-6 rounded-2xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white dark:bg-zinc-900/50 shadow-sm flex flex-col gap-4">
-                <h3 className="flex items-center gap-2 font-bold text-base text-amber-600 dark:text-amber-450">
+                <h3 className="flex items-center gap-2 font-bold text-base text-amber-600 dark:text-amber-455">
                   <Lightbulb className="h-5 w-5" />
                   Recommended Improvements
                 </h3>
