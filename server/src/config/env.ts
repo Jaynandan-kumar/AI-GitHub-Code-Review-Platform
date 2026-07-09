@@ -10,6 +10,7 @@ export const ENV = {
   JWT_SECRET: process.env.JWT_SECRET || "default_jwt_secret",
   CLIENT_URL: process.env.CLIENT_URL || "http://localhost:3000",
   NODE_ENV: process.env.NODE_ENV || "development",
+  AI_SERVICE_URL: process.env.AI_SERVICE_URL || "http://localhost:8000",
 };
 
 // Validate required values
